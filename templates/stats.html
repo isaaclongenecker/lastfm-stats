@@ -111,26 +111,37 @@
         }
         .listen:hover { background: var(--paper); color: #21141c; }
 
-        /* ---------- Current obsession ---------- */
-        .obsession {
-            width: var(--page);
-            margin: 0 auto 88px;
-            display: grid;
-            grid-template-columns: 180px 1fr;
-            gap: 32px;
-            align-items: center;
-            padding: 28px;
-            border: 1px solid var(--line);
-            border-radius: 6px;
-            background: rgb(46 33 51 / .55);
+        /* ---------- Current obsession (top right of the banner) ---------- */
+        .topline { align-items: flex-start; }
+        .week { color: var(--dust); }
+        .obsession { display: flex; align-items: center; gap: 14px; text-align: right; color: var(--paper); }
+        .obsession:hover { color: var(--paper); }
+        .obsession-text { max-width: 300px; }
+        .obsession-label { display: block; color: var(--accent); font-weight: 700; font-size: .875rem; }
+        .obsession-title { display: block; font: 400 1.5rem/1.15 var(--display); overflow-wrap: anywhere; }
+        .obsession-artist { display: block; font-size: 1rem; }
+        .obsession-note { display: block; margin-top: 4px; color: var(--dust); font-size: .875rem; font-style: italic; line-height: 1.35; }
+        .obsession-art { position: relative; width: 76px; flex: none; font-size: 2rem; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
+        .play {
+            position: absolute;
+            inset: 50% auto auto 50%;
+            width: 34px;
+            height: 34px;
+            margin: -17px 0 0 -17px;
+            border-radius: 50%;
+            background: rgb(246 236 223 / .9);
+            transition: transform .12s;
         }
-        .obsession-art { font-size: 4rem; }
-        .obsession h2 { font: 700 1rem/1.3 var(--body); color: var(--accent); margin-bottom: 8px; }
-        .obsession-title { font: 400 clamp(2rem, 4.5vw, 3.25rem)/1.05 var(--display); overflow-wrap: anywhere; }
-        .obsession-artist { margin-top: 8px; font-size: 1.1875rem; }
-        .obsession-note { margin-top: 14px; max-width: 60ch; color: var(--dust); font-style: italic; }
-        .obsession-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; color: var(--dust); font-size: .9375rem; }
-        .obsession-links .listen { margin-top: 0; }
+        .play::after {
+            content: '';
+            position: absolute;
+            left: 13px;
+            top: 10px;
+            border-style: solid;
+            border-width: 7px 0 7px 11px;
+            border-color: transparent transparent transparent #21141c;
+        }
+        .obsession:hover .play { transform: scale(1.12); background: var(--accent); }
 
         /* ---------- Search ---------- */
         .search { width: var(--page); margin: 0 auto 88px; }
@@ -278,15 +289,17 @@
             .recent a { display: grid; grid-template-columns: 56px 1fr; gap: 0 14px; align-items: center; }
             .recent .art { margin: 0; grid-row: span 3; font-size: 1.5rem; }
             .search label { white-space: normal; flex-basis: 100%; }
-            .obsession { grid-template-columns: 96px 1fr; gap: 18px; padding: 18px; margin-bottom: 64px; }
-            .obsession-art { font-size: 2.5rem; }
+            .topline { flex-direction: column; gap: 18px; }
+            .obsession { flex-direction: row-reverse; text-align: left; }
+            .obsession-art { width: 64px; }
+            .obsession-title { font-size: 1.3125rem; }
             .search input { flex-basis: 100%; }
             .block, .search, .pair-wrap { margin-bottom: 64px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
             .bars i { animation: none; }
-            .sleeve-text, .tip { transition: none; }
+            .sleeve-text, .tip, .play { transition: none; }
         }
     </style>
 </head>
@@ -298,9 +311,31 @@
         {% endif %}
 
         <div class="topline">
-            <h1>{{ data.name }}</h1>
-            {% if data.week_scrobbles %}
-            <p>{{ data.week_scrobbles }}</p>
+            <div>
+                <h1>{{ data.name }}</h1>
+                {% if data.week_scrobbles %}
+                <p class="week">{{ data.week_scrobbles }}</p>
+                {% endif %}
+            </div>
+
+            {% set ob = data.obsession %}
+            {% if ob %}
+            <a class="obsession" href="{{ ((ob.song ~ ' ' ~ ob.artist) if ob.song else ob.artist)|spotify_search }}" target="_blank" rel="noopener" aria-label="My current obsession: {{ ob.song ~ ' by ' ~ ob.artist if ob.song else ob.artist }}. Play on Spotify">
+                <span class="obsession-text">
+                    <span class="obsession-label">Current obsession</span>
+                    <span class="obsession-title">{{ ob.song or ob.artist }}</span>
+                    {% if ob.song %}<span class="obsession-artist">{{ ob.artist }}</span>{% endif %}
+                    {% if ob.note %}<span class="obsession-note">{{ ob.note }}</span>{% endif %}
+                </span>
+                <span class="art obsession-art">
+                    {% if ob.image %}
+                    <img src="{{ ob.image }}" alt="">
+                    {% else %}
+                    <span aria-hidden="true">{{ (ob.song or ob.artist)[:1] }}</span>
+                    {% endif %}
+                    <span class="play" aria-hidden="true"></span>
+                </span>
+            </a>
             {% endif %}
         </div>
 
@@ -330,29 +365,6 @@
     </header>
 
     <main>
-        {% set ob = data.obsession %}
-        {% if ob %}
-        <section class="obsession">
-            <div class="art obsession-art">
-                {% if ob.image %}
-                <img src="{{ ob.image }}" alt="">
-                {% else %}
-                <span aria-hidden="true">{{ (ob.song or ob.artist)[:1] }}</span>
-                {% endif %}
-            </div>
-            <div class="obsession-text">
-                <h2>My current obsession</h2>
-                <p class="obsession-title">{{ ob.song or ob.artist }}</p>
-                {% if ob.song %}<p class="obsession-artist">{{ ob.artist }}</p>{% endif %}
-                {% if ob.note %}<p class="obsession-note">{{ ob.note }}</p>{% endif %}
-                <p class="obsession-links">
-                    <a class="listen" href="{{ ((ob.song ~ ' ' ~ ob.artist) if ob.song else ob.artist)|spotify_search }}" target="_blank" rel="noopener">{% if ob.song %}Play it on Spotify{% else %}Find them on Spotify{% endif %}</a>
-                    {% if ob.plays %}<span>I've played {% if ob.song %}it{% else %}them{% endif %} {{ "{:,}".format(ob.plays) }} time{{ "" if ob.plays == 1 else "s" }}</span>{% endif %}
-                </p>
-            </div>
-        </section>
-        {% endif %}
-
         <section class="search">
             <form action="/" method="GET">
                 <label for="artist_name">Have I listened to</label>
