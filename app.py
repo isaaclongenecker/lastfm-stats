@@ -239,17 +239,10 @@ def read_obsession_file():
     return choice
 
 
-def load_obsession_details(song, artist):
-    """Gets the cover art and my play count for the obsession from Last.fm."""
-    if song:
-        track = lastfm_get('track.getinfo', track=song, artist=artist,
-                           username=LASTFM_USERNAME, autocorrect=1)['track']
-        return {
-            'image': best_image(track.get('album', {})),
-            'plays': int(track.get('userplaycount') or 0),
-        }
-    info = lastfm_get('artist.getinfo', artist=artist, username=LASTFM_USERNAME, autocorrect=1)['artist']
-    return {'image': '', 'plays': int(info.get('stats', {}).get('userplaycount') or 0)}
+def load_obsession_image(song, artist):
+    """Gets the song's cover art from Last.fm."""
+    track = lastfm_get('track.getinfo', track=song, artist=artist, autocorrect=1)['track']
+    return best_image(track.get('album', {}))
 
 
 def get_obsession():
@@ -257,10 +250,10 @@ def get_obsession():
     choice = read_obsession_file()
     if not choice['artist']:
         return None
-    details = cached(f"obsession {choice['song']} {choice['artist']}", 3600,
-                     lambda: load_obsession_details(choice['song'], choice['artist']),
-                     {'image': '', 'plays': 0})
-    choice.update(details)
+    choice['image'] = ''
+    if choice['song']:
+        choice['image'] = cached(f"obsession {choice['song']} {choice['artist']}", 3600,
+                                 lambda: load_obsession_image(choice['song'], choice['artist']), '')
     if not choice['image']:
         choice['image'] = get_artist_art().get(choice['artist'].lower(), '')
     return choice
