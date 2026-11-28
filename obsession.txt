@@ -1,9 +1,9 @@
-# My current obsession
+# Current obsession
 # To change it, edit the lines below on GitHub, then click "Commit changes".
 # Keep the words before each colon (Song:, Artist:, Note:) exactly as they are.
 # To feature an artist instead of a song, leave Song blank.
 # To hide this section, leave Artist blank.
 
-Song: Bleak Night in Rabbit's Wood
-Artist: Gwenifer Raymond
-Note:
+Song: Brand new Chanel$
+Artist: Slayyyter
+Note: best pop song of the year ?
