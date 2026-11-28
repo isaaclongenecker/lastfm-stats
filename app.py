@@ -54,6 +54,9 @@ def spotify_search(text):
 # Last.fm uses this image when it has no real artwork
 PLACEHOLDER_IMAGE = '2a96cbd8b46e442fc41c2b86b821562f'
 
+# The file where I set my current obsession each week
+OBSESSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'obsession.txt')
+
 # Remembers recent answers from Last.fm so the page loads faster
 _cache = {}
 
@@ -218,6 +221,51 @@ def get_artist_art():
     return cached('artist art', 3600, load_artist_art, {})
 
 
+def read_obsession_file():
+    """Reads the Song, Artist and Note lines from obsession.txt."""
+    choice = {'song': '', 'artist': '', 'note': ''}
+    try:
+        with open(OBSESSION_FILE, encoding='utf-8-sig') as file:
+            for line in file:
+                line = line.strip()
+                if not line or line.startswith('#') or ':' not in line:
+                    continue
+                key, value = line.split(':', 1)
+                key = key.strip().lower()
+                if key in choice:
+                    choice[key] = value.strip()
+    except FileNotFoundError:
+        pass
+    return choice
+
+
+def load_obsession_details(song, artist):
+    """Gets the cover art and my play count for the obsession from Last.fm."""
+    if song:
+        track = lastfm_get('track.getinfo', track=song, artist=artist,
+                           username=LASTFM_USERNAME, autocorrect=1)['track']
+        return {
+            'image': best_image(track.get('album', {})),
+            'plays': int(track.get('userplaycount') or 0),
+        }
+    info = lastfm_get('artist.getinfo', artist=artist, username=LASTFM_USERNAME, autocorrect=1)['artist']
+    return {'image': '', 'plays': int(info.get('stats', {}).get('userplaycount') or 0)}
+
+
+def get_obsession():
+    """My current obsession, or None if obsession.txt has no artist."""
+    choice = read_obsession_file()
+    if not choice['artist']:
+        return None
+    details = cached(f"obsession {choice['song']} {choice['artist']}", 3600,
+                     lambda: load_obsession_details(choice['song'], choice['artist']),
+                     {'image': '', 'plays': 0})
+    choice.update(details)
+    if not choice['image']:
+        choice['image'] = get_artist_art().get(choice['artist'].lower(), '')
+    return choice
+
+
 def get_lastfm_stats():
     """Fetches all necessary Last.fm data for the dashboard."""
     stats_data = {'username': LASTFM_USERNAME, 'name': DISPLAY_NAME}
@@ -236,6 +284,7 @@ def get_lastfm_stats():
     # The banner shows the current track, or the last one played
     recent = stats_data['recent_tracks']
     stats_data['hero'] = stats_data['now_playing'] or (recent[0] if recent else None)
+    stats_data['obsession'] = get_obsession()
     return stats_data
 
 
